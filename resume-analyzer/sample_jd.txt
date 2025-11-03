@@ -1,0 +1,14 @@
+We are seeking a Software Engineer with 3+ years of experience.
+
+Required skills:
+- Python
+- JavaScript
+- Flask or Django
+- AWS
+- SQL
+
+Preferred:
+- Docker
+- React
+
+Education: Bachelor degree or higher in Computer Science or related field.
