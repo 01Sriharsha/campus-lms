@@ -5,8 +5,6 @@ import {
   BookOpen, 
   Users, 
   BarChart3, 
-  MessageCircle, 
-  Settings, 
   LogOut,
   GraduationCap,
   Calendar,
@@ -14,7 +12,8 @@ import {
   Bell,
   User,
   FileText,
-  TrendingUp
+  TrendingUp,
+  Briefcase
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { motion } from 'framer-motion';
@@ -46,6 +45,7 @@ const Sidebar: React.FC = () => {
           { to: '/assignments', icon: FileText, label: 'Assignments' },
           { to: '/calendar', icon: Calendar, label: 'Calendar' },
           { to: '/ai-tutor', icon: GraduationCap, label: 'AI Tutor (Ilm)' },
+          { to: '/resume-analytics', icon: Briefcase, label: 'Resume Analytics' },
           { to: '/leaderboard', icon: Award, label: 'Leaderboard' },
           ...commonItems.slice(1)
         ];

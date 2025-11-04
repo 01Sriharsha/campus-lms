@@ -12,6 +12,8 @@ import {
 } from 'lucide-react';
 import Card from '../../components/UI/Card';
 import ProgressChart from '../../components/Charts/ProgressChart';
+import StudentAssignmentsList from '../../components/StudentAssignmentsList';
+import StudentAssignmentView from '../../components/StudentAssignmentView';
 import * as API from '../../api/APICalls'; // adjust if your import path differs
 
 const StudentDashboard: React.FC = () => {
@@ -19,6 +21,10 @@ const StudentDashboard: React.FC = () => {
   const [courses, setCourses] = useState<any[]>([]);
   const [progressData, setProgressData] = useState<any[]>([]);
   const [achievements, setAchievements] = useState<any[]>([]);
+  const [activeTab, setActiveTab] = useState<'overview' | 'assignments'>('overview');
+  const [selectedCourseId, setSelectedCourseId] = useState<string | null>(null);
+  const [showAssignmentModal, setShowAssignmentModal] = useState(false);
+  const [selectedAssignment, setSelectedAssignment] = useState<any>(null);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -30,7 +36,7 @@ const StudentDashboard: React.FC = () => {
         setCourses(coursesRes);
 
         // Example: generate progress data using courses
-        const generatedProgress = coursesRes.slice(0, 6).map((c: any, i: number) => ({
+        const generatedProgress = coursesRes.slice(0, 6).map((_: any, i: number) => ({
           name: `Week ${i + 1}`,
           progress: Math.min(60 + i * 5, 100), // simulate progress
           engagement: Math.min(70 + i * 4, 100)
@@ -54,7 +60,81 @@ const StudentDashboard: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* Welcome Header */}
+      {/* Tab Navigation */}
+      <div className="flex space-x-4 border-b border-gray-200 dark:border-gray-700">
+        <button
+          onClick={() => setActiveTab('overview')}
+          className={`px-4 py-3 font-medium border-b-2 transition-colors ${
+            activeTab === 'overview'
+              ? 'border-blue-600 text-blue-600'
+              : 'border-transparent text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'
+          }`}
+        >
+          Overview
+        </button>
+        <button
+          onClick={() => setActiveTab('assignments')}
+          className={`px-4 py-3 font-medium border-b-2 transition-colors ${
+            activeTab === 'assignments'
+              ? 'border-blue-600 text-blue-600'
+              : 'border-transparent text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'
+          }`}
+        >
+          Assignments
+        </button>
+      </div>
+
+      {/* Assignments Tab */}
+      {activeTab === 'assignments' && (
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="space-y-6"
+        >
+          <div className="space-y-4">
+            {courses.length > 0 ? (
+              courses.map((course) => (
+                <Card key={course._id} className="p-6">
+                  <div className="flex items-center justify-between mb-4">
+                    <div>
+                      <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+                        {course.title}
+                      </h3>
+                      <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+                        {course.description}
+                      </p>
+                    </div>
+                  </div>
+                  <StudentAssignmentsList
+                    courseId={course._id}
+                    courseName={course.title}
+                    onSelectAssignment={(assignment) => {
+                      setSelectedAssignment(assignment);
+                      setSelectedCourseId(course._id);
+                      setShowAssignmentModal(true);
+                    }}
+                  />
+                </Card>
+              ))
+            ) : (
+              <Card className="p-6 text-center">
+                <BookOpen className="w-12 h-12 mx-auto text-gray-400 mb-4" />
+                <p className="text-gray-600 dark:text-gray-400">
+                  You haven't enrolled in any courses yet.
+                </p>
+              </Card>
+            )}
+          </div>
+        </motion.div>
+      )}
+
+      {/* Overview Tab */}
+      {activeTab === 'overview' && (
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="space-y-6"
+        >
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -210,6 +290,26 @@ const StudentDashboard: React.FC = () => {
           </div>
         </Card>
       </div>
+        </motion.div>
+      )}
+
+      {/* Assignment Modal */}
+      {showAssignmentModal && selectedAssignment && selectedCourseId && (
+        <StudentAssignmentView
+          assignment={selectedAssignment}
+          courseId={selectedCourseId}
+          onClose={() => {
+            setShowAssignmentModal(false);
+            setSelectedAssignment(null);
+            setSelectedCourseId(null);
+          }}
+          onSubmitSuccess={() => {
+            setShowAssignmentModal(false);
+            setSelectedAssignment(null);
+            setSelectedCourseId(null);
+          }}
+        />
+      )}
     </div>
   );
 };

@@ -15,10 +15,50 @@ const courseSchema = new Schema({
   }],
   assignments: [{ 
     type: new Schema({
-      id: {type:String},
+      id: { type: String },
       title: { type: String },
       description: { type: String },
       dueDate: { type: Date },
+      points: { type: Number, default: 100 },
+      type: { 
+        type: String, 
+        enum: ['quiz', 'fill-in-blanks', 'essay', 'mcq'], 
+        default: 'quiz' 
+      },
+      topic: { type: String },
+      difficulty: { 
+        type: String, 
+        enum: ['easy', 'medium', 'hard'], 
+        default: 'medium' 
+      },
+      questions: [{
+        id: { type: String },
+        question: { type: String },
+        type: { type: String }, // 'mcq', 'fill-blank', 'essay', 'short-answer'
+        options: [{ type: String }], // For MCQ
+        correctAnswer: { type: String }, // For fill-blanks and short answers
+        correctAnswers: [{ type: String }], // For MCQ - array of correct option indices or texts
+        explanation: { type: String }, // Explanation for the answer
+        points: { type: Number, default: 10 }
+      }],
+      totalQuestions: { type: Number },
+      generatedAt: { type: Date },
+      generatedBy: { type: String, default: 'gemini' }, // Track AI provider
+      submissions: [{
+        studentId: { type: Schema.Types.ObjectId, ref: 'User' },
+        answers: [{
+          questionId: { type: String },
+          studentAnswer: { type: String },
+          isCorrect: { type: Boolean },
+          pointsEarned: { type: Number }
+        }],
+        score: { type: Number },
+        totalPoints: { type: Number },
+        percentage: { type: Number },
+        submittedAt: { type: Date, default: Date.now },
+        evaluatedAt: { type: Date },
+        status: { type: String, enum: ['pending', 'submitted', 'evaluated'], default: 'pending' }
+      }]
     })
   }],
   createdAt: { type: Date, default: Date.now },

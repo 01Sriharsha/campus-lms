@@ -11,6 +11,7 @@ from datetime import datetime
 from typing import Dict, List, Optional, Set, Tuple
 
 from flask import Flask, jsonify, request
+from flask_cors import CORS
 
 
 # Optional heavy deps are imported inside functions to keep import time fast.
@@ -21,6 +22,16 @@ except Exception:  # pragma: no cover - spaCy should be available, but provide f
 
 
 app = Flask(__name__)
+
+# Enable CORS for all routes
+CORS(app, resources={
+    r"/*": {
+        "origins": ["http://localhost:5173", "http://localhost:3000", "http://localhost:8000"],
+        "methods": ["GET", "POST", "OPTIONS"],
+        "allow_headers": ["Content-Type"],
+        "supports_credentials": True
+    }
+})
 
 
 # -----------------------------
@@ -614,11 +625,87 @@ def gemini_extract_skills_from_jd(jd_text: str) -> Optional[Dict[str, object]]:
 
 
 def search_resources(skills: List[str]) -> List[Dict[str, str]]:
-    """Gemini-only resources search using googleSearch tool with YouTube-only constraint.
+    """Search for YouTube learning resources for given skills.
+    
+    Uses real-time web search (DuckDuckGo) to find high-quality YouTube tutorials.
+    Fallback to Gemini-based search if real-time search unavailable.
+    """
+    try:
+        from duckduckgo_search import DDGS
+    except ImportError:
+        # Fallback to Gemini if duckduckgo_search not available
+        return _gemini_search_resources(skills if skills else ["software engineering"])
+    
+    results: List[Dict[str, str]] = []
+    
+    if not skills:
+        skills = ["software engineering", "career growth"]
+    
+    try:
+        ddgs = DDGS(timeout=10)
+        
+        # Search for YouTube videos related to skills
+        search_term = " ".join(skills[:5])  # Limit to 5 skills for cleaner search
+        
+        # Multiple search strategies to ensure we get quality results
+        search_queries = [
+            f"site:youtube.com {search_term} tutorial 2024 2025",
+            f"youtube best {search_term} learning",
+            f"youtube {search_term} beginners guide",
+        ]
+        
+        for query in search_queries:
+            try:
+                # Use DuckDuckGo search
+                search_results = ddgs.text(query, max_results=5)
+                
+                for result in search_results:
+                    url = result.get("href", "")
+                    title = result.get("title", "")
+                    body = result.get("body", "")
+                    
+                    # Validate YouTube URL
+                    if url and ("youtube.com/watch" in url or "youtu.be/" in url):
+                        # Exclude shorts, playlists, and channels
+                        if not any(x in url for x in ["/shorts/", "/playlist", "/channel/", "/c/"]):
+                            results.append({
+                                "title": title[:100] if title else body[:100],
+                                "url": url,
+                                "source": "YouTube"
+                            })
+                
+                if len(results) >= 5:  # Stop if we have enough results
+                    break
+                    
+            except Exception as e:
+                # Continue to next search query
+                continue
+    
+    except Exception as e:
+        # If DuckDuckGo search fails, fallback to Gemini
+        return _gemini_search_resources(skills)
+    
+    # If web search didn't yield results, fallback to Gemini-based search
+    if not results:
+        results = _gemini_search_resources(skills)
+    
+    # Remove duplicates while preserving order
+    seen_urls = set()
+    unique_results = []
+    for result in results:
+        url = result.get("url", "")
+        if url and url not in seen_urls:
+            seen_urls.add(url)
+            unique_results.append(result)
+    
+    return unique_results[:5]  # Return top 5 results
+
+
+def _gemini_search_resources(skills: List[str]) -> List[Dict[str, str]]:
+    """Fallback: Use Gemini with googleSearch tool for YouTube video recommendations.
 
     If the Gemini API key is missing or no valid results are found, returns an empty list.
     """
-    # Use Gemini with googleSearch tool exclusively
     model = get_gemini_model()
     if model is not None:
         try:
@@ -746,6 +833,10 @@ def analyze():
 
     # Format sections for readability
     sections_formatted = {k: format_text(v) for k, v in sections.items()}
+    
+    # Get YouTube recommendations for missing skills or all skills
+    skills_for_recommendations = list(missing) if missing else list(skills)[:5]
+    youtube_resources = search_resources(skills_for_recommendations)
 
     result = {
         "fields": fields,
@@ -755,6 +846,7 @@ def analyze():
         "recommendations": recommendations,
         "ats_score": ats_score,
         "rationale": rationale,
+        "youtube_resources": youtube_resources,
     }
     return jsonify(result)
 

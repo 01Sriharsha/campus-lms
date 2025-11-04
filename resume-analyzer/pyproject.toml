@@ -16,6 +16,7 @@ dependencies = [
   "google-generativeai>=0.6.0",
   "python-dotenv>=1.0.1",
   "duckduckgo-search>=6.2.12",
+  "flask-cors>=6.0.1",
 ]
 
 [tool.uv]

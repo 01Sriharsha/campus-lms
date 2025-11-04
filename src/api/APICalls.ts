@@ -144,7 +144,7 @@ export const getAllCourses = async () => {
   return res.data;
 };
 
-export const submitAssignment = async (courseId: any, assignmentId: any) => {
+export const submitAssignment = async (_courseId: any, assignmentId: any) => {
   const res = await apiClient.post(`/courses/submit/${assignmentId}`);
   return res.data;
 };
@@ -163,3 +163,108 @@ export const addAssignmentToCourse = async (courseId: any, assignment: any) => {
   );
   return res.data;
 };
+
+export const updateCourse = async (courseId: string, data: {
+  title?: string;
+  description?: string;
+}) => {
+  const res = await apiClient.put(`/courses/${courseId}`, data);
+  return res.data;
+};
+
+export const deleteCourse = async (courseId: string) => {
+  const res = await apiClient.delete(`/courses/${courseId}`);
+  return res.data;
+};
+
+export const removeStudentFromCourse = async (courseId: string, studentId: string) => {
+  const res = await apiClient.post(`/courses/${courseId}/remove-student`, { studentId });
+  return res.data;
+};
+
+export const deleteAssignment = async (courseId: string, assignmentId: string) => {
+  const res = await apiClient.delete(`/courses/${courseId}/assignment/${assignmentId}`);
+  return res.data;
+};
+
+export const generateAssignment = async (courseId: string, data: {
+  title: string;
+  description: string;
+  dueDate: string;
+  points: number;
+  type: 'quiz' | 'fill-in-blanks' | 'essay' | 'mcq';
+  topic: string;
+  difficulty: 'easy' | 'medium' | 'hard';
+  numberOfQuestions: number;
+}) => {
+  const res = await apiClient.post(`/courses/${courseId}/generate-assignment`, data);
+  return res.data;
+};
+
+export const submitAssignmentAnswers = async (courseId: string, assignmentId: string, data: {
+  answers: Array<{
+    questionId: string;
+    studentAnswer: string;
+  }>;
+}) => {
+  const res = await apiClient.post(`/courses/${courseId}/assignments/${assignmentId}/submit`, data);
+  return res.data;
+};
+
+export const getAssignmentDetails = async (courseId: string, assignmentId: string) => {
+  const res = await apiClient.get(`/courses/${courseId}/assignments/${assignmentId}`);
+  return res.data;
+};
+
+export const getCourseAssignments = async (courseId: string) => {
+  const res = await apiClient.get(`/courses/${courseId}/assignments`);
+  return res.data;
+};
+
+// ------------------- Resume Analytics -------------------
+
+export const analyzeResume = async (
+  resume: File,
+  jobDescription?: File | string
+) => {
+  const formData = new FormData();
+  formData.append('resume', resume);
+  
+  if (jobDescription instanceof File) {
+    formData.append('jd', jobDescription);
+  } else if (typeof jobDescription === 'string' && jobDescription.trim()) {
+    formData.append('job_description', jobDescription);
+  }
+  
+  // Direct fetch to resume analyzer service (port 8000)
+  const response = await fetch('http://localhost:8000/analyze', {
+    method: 'POST',
+    body: formData,
+  });
+  
+  if (!response.ok) {
+    const error = await response.json();
+    throw new Error(error.error || 'Resume analysis failed');
+  }
+  
+  return response.json();
+};
+
+export const getResumeResources = async (skills?: string[]) => {
+  // Direct fetch to resume analyzer service (port 8000)
+  const response = await fetch('http://localhost:8000/resources', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ skills: skills || [] }),
+  });
+  
+  if (!response.ok) {
+    const error = await response.json();
+    throw new Error(error.error || 'Failed to fetch resources');
+  }
+  
+  return response.json();
+};
+

@@ -17,13 +17,13 @@ import Assignments from './pages/Student/Assignments';
 import Calendar from './pages/Student/Calendar';
 import AITutor from './pages/Student/AITutor';
 import Leaderboard from './pages/Student/Leaderboard';
+import ResumeAnalytics from './pages/Student/ResumeAnalytics';
 
 // Teacher Pages
 import MyClasses from './pages/Teacher/MyClasses';
 
 // Shared Pages
 import Profile from './pages/Shared/Profile';
-import Messages from './pages/Shared/Messages';
 import Notifications from './pages/Shared/Notifications';
 import Analytics from './pages/Teacher/Analytics';
 import AIContent from './pages/Teacher/AIContent';
@@ -78,6 +78,7 @@ const DashboardRouter: React.FC = () => {
             <Route path="/assignments" element={<Assignments />} />
             <Route path="/calendar" element={<Calendar />} />
             <Route path="/ai-tutor" element={<AITutor />} />
+            <Route path="/resume-analytics" element={<ResumeAnalytics />} />
             <Route path="/leaderboard" element={<Leaderboard />} />
           </>
         )}

@@ -8,15 +8,24 @@ import {
   Calendar,
   MessageCircle,
   FileText,
-  Brain
+  Brain,
+  Eye
 } from 'lucide-react';
 import Card from '../../components/UI/Card';
 import ProgressChart from '../../components/Charts/ProgressChart';
+import AssignmentAnalytics from '../../components/AssignmentAnalytics';
+import TeacherAssignmentView from '../../components/TeacherAssignmentView';
 import * as API from '../../api/APICalls'
 
 const TeacherDashboard: React.FC = () => {
   const [students, setStudents] = useState<any[]>([]);
   const [classData, setClassData] = useState<any[]>([]);
+  const [courses, setCourses] = useState<any[]>([]);
+  const [selectedCourseId, setSelectedCourseId] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<'overview' | 'analytics' | 'assignments'>('overview');
+  const [courseAssignments, setCourseAssignments] = useState<any[]>([]);
+  const [selectedAssignmentId, setSelectedAssignmentId] = useState<string | null>(null);
+  const [showAssignmentView, setShowAssignmentView] = useState(false);
 
   const recentActivities = [
     { id: 1, type: 'assignment', title: 'Calculus Assignment Due', time: '2 hours ago' },
@@ -29,6 +38,12 @@ const TeacherDashboard: React.FC = () => {
       try {
         const studentsRes = await API.getStudents();
         setStudents(studentsRes);
+
+        const coursesRes = await API.getCourses();
+        setCourses(coursesRes);
+        if (coursesRes.length > 0) {
+          setSelectedCourseId(coursesRes[0]._id);
+        }
         
         // Generate mock performance data for each student
         const mockPerformanceData = studentsRes.map((student: any, index: number) => {
@@ -51,9 +66,202 @@ const TeacherDashboard: React.FC = () => {
     fetchData();
   }, []);
 
+  // Fetch assignments when course changes
+  useEffect(() => {
+    const fetchAssignments = async () => {
+      if (!selectedCourseId) return;
+      try {
+        const assignments = await API.getCourseAssignments(selectedCourseId);
+        setCourseAssignments(assignments);
+      } catch (err) {
+        console.error('Failed to fetch assignments:', err);
+        setCourseAssignments([]);
+      }
+    };
+
+    fetchAssignments();
+  }, [selectedCourseId]);
+
   return (
     <div className="space-y-6">
-      {/* Welcome Header */}
+      {/* Tab Navigation */}
+      <div className="flex space-x-4 border-b border-gray-200 dark:border-gray-700">
+        <button
+          onClick={() => setActiveTab('overview')}
+          className={`px-4 py-3 font-medium border-b-2 transition-colors ${
+            activeTab === 'overview'
+              ? 'border-blue-600 text-blue-600'
+              : 'border-transparent text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'
+          }`}
+        >
+          Overview
+        </button>
+        <button
+          onClick={() => setActiveTab('assignments')}
+          className={`px-4 py-3 font-medium border-b-2 transition-colors ${
+            activeTab === 'assignments'
+              ? 'border-blue-600 text-blue-600'
+              : 'border-transparent text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'
+          }`}
+        >
+          Assignments
+        </button>
+        <button
+          onClick={() => setActiveTab('analytics')}
+          className={`px-4 py-3 font-medium border-b-2 transition-colors ${
+            activeTab === 'analytics'
+              ? 'border-blue-600 text-blue-600'
+              : 'border-transparent text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'
+          }`}
+        >
+          Assignment Analytics
+        </button>
+      </div>
+
+      {/* Analytics Tab */}
+      {activeTab === 'analytics' && selectedCourseId && (
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="space-y-6"
+        >
+          <div>
+            <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">
+              Assignment Analytics
+            </h2>
+            <p className="text-gray-600 dark:text-gray-400">
+              View detailed performance metrics and student progress
+            </p>
+          </div>
+          <AssignmentAnalytics
+            courseId={selectedCourseId}
+            courseName={courses.find(c => c._id === selectedCourseId)?.title || 'Course'}
+          />
+        </motion.div>
+      )}
+
+      {/* Assignments Tab */}
+      {activeTab === 'assignments' && selectedCourseId && (
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="space-y-6"
+        >
+          <div>
+            <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">
+              View Assignments
+            </h2>
+            <p className="text-gray-600 dark:text-gray-400">
+              View all generated questions and answers for your assignments
+            </p>
+          </div>
+
+          {/* Course Selection */}
+          <div className="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
+            <label className="text-sm font-medium text-gray-700 dark:text-gray-300 block mb-2">
+              Select Course
+            </label>
+            <select
+              value={selectedCourseId || ''}
+              onChange={(e) => {
+                const courseId = e.target.value;
+                setSelectedCourseId(courseId);
+                setSelectedAssignmentId(null);
+              }}
+              className="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+              {courses.map(course => (
+                <option key={course._id} value={course._id}>
+                  {course.title}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Assignments List */}
+          {showAssignmentView && selectedAssignmentId ? (
+            <TeacherAssignmentView
+              assignmentId={selectedAssignmentId}
+              courseId={selectedCourseId}
+              onClose={() => {
+                setShowAssignmentView(false);
+                setSelectedAssignmentId(null);
+              }}
+            />
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {courseAssignments.map(assignment => (
+                <Card
+                  key={assignment.id}
+                  className="p-4 hover:shadow-lg transition cursor-pointer"
+                  onClick={() => {
+                    setSelectedAssignmentId(assignment.id);
+                    setShowAssignmentView(true);
+                  }}
+                >
+                  <div className="flex items-start justify-between mb-2">
+                    <div>
+                      <h3 className="font-semibold text-gray-900 dark:text-white truncate">
+                        {assignment.title}
+                      </h3>
+                      <p className="text-sm text-gray-500 dark:text-gray-400">{assignment.topic}</p>
+                    </div>
+                    <Eye className="w-5 h-5 text-blue-600 dark:text-blue-400 flex-shrink-0" />
+                  </div>
+
+                  <div className="space-y-2 text-sm">
+                    <div className="flex justify-between">
+                      <span className="text-gray-600 dark:text-gray-400">Type:</span>
+                      <span className="font-medium text-gray-900 dark:text-white capitalize">
+                        {assignment.type}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-600 dark:text-gray-400">Difficulty:</span>
+                      <span className="font-medium text-gray-900 dark:text-white capitalize">
+                        {assignment.difficulty}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-600 dark:text-gray-400">Questions:</span>
+                      <span className="font-medium text-gray-900 dark:text-white">
+                        {assignment.totalQuestions}
+                      </span>
+                    </div>
+                    <div className="flex justify-between pt-2 border-t border-gray-200 dark:border-gray-700">
+                      <span className="text-gray-600 dark:text-gray-400">Submissions:</span>
+                      <span className="font-medium text-gray-900 dark:text-white">
+                        {assignment.submissionCount}/{assignment.totalStudents}
+                      </span>
+                    </div>
+                  </div>
+
+                  <button className="w-full mt-4 px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium transition">
+                    View Questions & Answers
+                  </button>
+                </Card>
+              ))}
+
+              {courseAssignments.length === 0 && (
+                <div className="col-span-full text-center py-12">
+                  <FileText className="w-12 h-12 text-gray-400 mx-auto mb-3" />
+                  <p className="text-gray-600 dark:text-gray-400">
+                    No assignments created yet for this course
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
+        </motion.div>
+      )}
+
+      {/* Overview Tab */}
+      {activeTab === 'overview' && (
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="space-y-6"
+        >
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -205,6 +413,8 @@ const TeacherDashboard: React.FC = () => {
           </div>
         </Card>
       </div>
+        </motion.div>
+      )}
     </div>
   );
 };

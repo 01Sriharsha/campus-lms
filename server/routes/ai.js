@@ -1,17 +1,12 @@
 import express from 'express';
 import { authenticateToken } from '../middleware/auth.js';
-import { GeminiService } from '../services/GeminiService.js';
+import { generateResponse, generateContent, analyzePerformance } from '../services/GeminiService.js';
 import { User } from '../models/User.js';
 
 import dotenv from 'dotenv';
 dotenv.config();
 
 const router = express.Router();
-
-// Instantiate GeminiService once
-const gemini = new GeminiService(process.env.GEMINI_API_KEY);
-
-console.log("key" , process.env.GEMINI_API_KEY);
 
 
 // Chat with Ilm AI
@@ -27,7 +22,7 @@ router.post('/chat', authenticateToken, async (req, res) => {
     // Example placeholder for chat history (replace with real data if needed)
     const chatHistory = [];
 
-    const response = await gemini.generateResponse({
+    const response = await generateResponse(process.env.GEMINI_API_KEY, {
       message,
       subject,
       learningRate,
@@ -55,7 +50,7 @@ router.post('/generate-content', authenticateToken, async (req, res) => {
 
     const { topic, difficulty, contentType, targetAudience } = req.body;
 
-    const content = await gemini.generateContent({
+    const content = await generateContent(process.env.GEMINI_API_KEY, {
       topic,
       difficulty,
       contentType,
@@ -81,7 +76,7 @@ router.post('/analyze-performance', authenticateToken, async (req, res) => {
 
     const { studentData, subject } = req.body;
 
-    const analysis = await gemini.analyzePerformance({
+    const analysis = await analyzePerformance(process.env.GEMINI_API_KEY, {
       studentData,
       subject
     });
